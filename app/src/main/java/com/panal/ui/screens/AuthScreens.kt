@@ -156,7 +156,7 @@ fun LoginScreen(
 
             Spacer(Modifier.height(12.dp))
             TextButton(onClick = onGoQuickSelect) {
-                Text("Acceso rápido por perfil >", color = PanalPalette.Gold, fontSize = 13.sp)
+                Text("Acceso rápido por perfil (TESTPURPOUSES)>", color = PanalPalette.Gold, fontSize = 13.sp)
             }
         }
     }

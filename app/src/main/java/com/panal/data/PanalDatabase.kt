@@ -101,7 +101,7 @@ class PanalDatabase(context: Context) : SQLiteOpenHelper(context, "panal_pos.db"
             "J" to 2400.0, "V" to 3150.0, "S" to 2600.0, "D" to 2850.0
         )
         ventasSemana.forEach { (dia, total) ->
-            db.execSQL("INSERT INTO ventas (usuario_id, fecha_iso, dia_semana, total) VALUES (1, '2026-11-24', ?, ?)", arrayOf<Any>(dia, total))
+            db.execSQL("INSERT INTO ventas (usuario_id, fecha_iso, dia_semana, total) VALUES (1, '2026-11-24', ?, ?)", arrayOf<Any >(dia, total))
         }
         db.execSQL("INSERT INTO detalle_venta (venta_id, producto_id, cantidad, precio_unitario) VALUES (1, 1, 45, 18.0)")
         db.execSQL("INSERT INTO detalle_venta (venta_id, producto_id, cantidad, precio_unitario) VALUES (1, 2, 38, 20.0)")
