@@ -1,173 +1,154 @@
 package com.panal
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
-import com.panal.ui.screens.LoginScreen
-import com.panal.ui.screens.RegisterScreen
-import com.panal.ui.screens.MainScreen
-import com.panal.ui.screens.ComingSoonScreen
-import com.panal.ui.viewmodel.AuthViewModel
-
-/* ============================================================
-   AppNavigation.kt
-   Vincula todas las páginas. Equivale a la pila NavigationPage
-   de MAUI: cada pantalla se registra una vez con su ruta y los
-   botones solo llaman a navigate(ruta).
-
-   Reglas que ya replica de .NET:
-   - Al entrar, Login se borra de la pila: Atrás no regresa
-     (InsertPageBefore + PopAsync en LoginPage.xaml.cs).
-   - Al salir, se regresa al Login con el usuario ya escrito
-     y se borra el panel de la pila.
-   - Al registrarse, vuelve al Login con el aviso
-     "Cuenta creada. Escribe tu contraseña...".
-   - Sin sesión no se puede estar en el panel: si la sesión
-     es null, se regresa al Login automáticamente.
-   ============================================================ */
-object AppRoutes {
-    const val LOGIN = "login"
-    const val REGISTER = "register"
-    const val MAIN = "main"
-    const val GENERAL = "general"
-    const val PROFILE = "profile"
-    const val WORK = "work"
-    const val RECORDS = "records"
-    const val REPORTS = "reports"
-    const val USERS = "users"
-}
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.panal.data.PanalDatabase
+import com.panal.security.ControlUnit
+import com.panal.ui.screens.*
+import com.panal.ui.theme.PanalPalette
+import kotlinx.coroutines.launch
 
 @Composable
-fun AppNavigation(authViewModel: AuthViewModel) {
-    val navController = rememberNavController()
-    val session by authViewModel.session.collectAsState()
+fun AppNavigation(db: PanalDatabase) {
+    var ruta by remember { mutableStateOf("splash") }
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    val rutasConBottomBar = setOf("inicio", "inventario", "reportes", "configuracion")
 
-    /* Datos que el Login recibe al volver de otra pantalla. */
-    var loginUsername by remember { mutableStateOf("") }
-    var loginNotice by remember { mutableStateOf<String?>(null) }
-
-    NavHost(navController = navController, startDestination = AppRoutes.LOGIN) {
-
-        composable(AppRoutes.LOGIN) {
-            LoginScreen(
-                authViewModel = authViewModel,
-                initialUsername = loginUsername,
-                successMessage = loginNotice,
-                onNavigateToRegister = {
-                    loginNotice = null
-                    navController.navigate(AppRoutes.REGISTER)
-                },
-                onLoginSuccess = {
-                    loginNotice = null
-                    /* Login sale de la pila: Atrás no vuelve aquí. */
-                    navController.navigate(AppRoutes.MAIN) {
-                        popUpTo(AppRoutes.LOGIN) { inclusive = true }
+    when (ruta) {
+        "splash" -> SplashScreen(onFinish = { ruta = "login" })
+        "login" -> LoginScreen(
+            db = db,
+            onLoginSuccess = { ruta = "inicio" },
+            onGoQuickSelect = { ruta = "selector" },
+            onGoRegister = { ruta = "crear_cuenta" }
+        )
+        "selector" -> ProfileSelectorScreen(
+            db = db,
+            onSelectUser = { ruta = "inicio" },
+            onBack = { ruta = "login" }
+        )
+        "crear_cuenta" -> RegisterScreen(db = db, titulo = "Crear cuenta", onBack = { ruta = "login" })
+        else -> {
+            ModalNavigationDrawer(
+                drawerState = drawerState,
+                drawerContent = {
+                    ModalDrawerSheet(drawerContainerColor = PanalPalette.Card) {
+                        Column(Modifier.padding(20.dp)) {
+                            Text(
+                                ControlUnit.usuarioActual?.nombreCompleto ?: "Regina Puertas",
+                                fontWeight = FontWeight.Bold,
+                                color = PanalPalette.TextPrimary
+                            )
+                            Text(ControlUnit.usuarioActual?.rol ?: "Administrador", color = PanalPalette.TextSecondary)
+                        }
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(PanalPalette.CardAlt))
+                        val menu = listOf(
+                            Triple("Inicio", R.drawable.ic_inicio, "inicio"),
+                            Triple("Punto de Venta", R.drawable.ic_carrito, "pos"),
+                            Triple("Inventario", R.drawable.ic_inventario, "inventario"),
+                            Triple("Reportes", R.drawable.ic_reportes, "reportes"),
+                            Triple("Configuración", R.drawable.ic_perfil, "configuracion")
+                        )
+                        menu.forEach { (label, iconRes, dest) ->
+                            NavigationDrawerItem(
+                                label = { Text(label) },
+                                selected = ruta == dest,
+                                icon = { Icon(painterResource(iconRes), null) },
+                                onClick = {
+                                    ruta = dest
+                                    scope.launch { drawerState.close() }
+                                }
+                            )
+                        }
+                        NavigationDrawerItem(
+                            label = { Text("Cerrar sesión", color = PanalPalette.Red) },
+                            selected = false,
+                            icon = { Icon(painterResource(R.drawable.ic_salir), null, tint = PanalPalette.Red) },
+                            onClick = {
+                                ControlUnit.cerrarSesion()
+                                ruta = "login"
+                                scope.launch { drawerState.close() }
+                            }
+                        )
                     }
                 }
-            )
-        }
-
-        composable(AppRoutes.REGISTER) {
-            RegisterScreen(
-                authViewModel = authViewModel,
-                onBack = { navController.popBackStack() },
-                onRegisterSuccess = { username ->
-                    loginUsername = username
-                    loginNotice = "Cuenta creada. Escribe tu contraseña para iniciar sesión."
-                    navController.popBackStack()
-                }
-            )
-        }
-
-        composable(AppRoutes.MAIN) {
-            val currentSession = session
-            if (currentSession == null) {
-                /* Sin sesión no hay panel: de vuelta al acceso. */
-                LaunchedEffect(Unit) {
-                    navController.navigate(AppRoutes.LOGIN) {
-                        popUpTo(AppRoutes.MAIN) { inclusive = true }
-                    }
-                }
-            } else {
-                MainScreen(
-                    session = currentSession,
-                    onOpenGeneral = { navController.navigate(AppRoutes.GENERAL) },
-                    onOpenProfile = { navController.navigate(AppRoutes.PROFILE) },
-                    onOpenWork = { navController.navigate(AppRoutes.WORK) },
-                    onOpenRecords = { navController.navigate(AppRoutes.RECORDS) },
-                    onOpenReports = { navController.navigate(AppRoutes.REPORTS) },
-                    onOpenUsers = { navController.navigate(AppRoutes.USERS) },
-                    onLogout = {
-                        /* Como en .NET: el Login conserva el usuario
-                           escrito, pero no la contraseña. */
-                        loginUsername = currentSession.username
-                        loginNotice = null
-                        authViewModel.logout()
-                        navController.navigate(AppRoutes.LOGIN) {
-                            popUpTo(AppRoutes.MAIN) { inclusive = true }
+            ) {
+                Scaffold(
+                    containerColor = PanalPalette.Bg,
+                    bottomBar = {
+                        if (ruta in rutasConBottomBar) {
+                            NavigationBar(containerColor = PanalPalette.Card) {
+                                NavigationBarItem(
+                                    selected = ruta == "inicio",
+                                    onClick = { ruta = "inicio" },
+                                    icon = { Icon(painterResource(R.drawable.ic_inicio), null) },
+                                    label = { Text("Inicio") }
+                                )
+                                NavigationBarItem(
+                                    selected = ruta == "inventario",
+                                    onClick = { ruta = "inventario" },
+                                    icon = { Icon(painterResource(R.drawable.ic_inventario), null) },
+                                    label = { Text("Inventario") }
+                                )
+                                NavigationBarItem(
+                                    selected = ruta == "reportes",
+                                    onClick = { ruta = "reportes" },
+                                    icon = { Icon(painterResource(R.drawable.ic_reportes), null) },
+                                    label = { Text("Reportes") }
+                                )
+                                NavigationBarItem(
+                                    selected = ruta == "configuracion",
+                                    onClick = { ruta = "configuracion" },
+                                    icon = { Icon(painterResource(R.drawable.ic_perfil), null) },
+                                    label = { Text("Perfil") }
+                                )
+                            }
                         }
                     }
-                )
+                ) { padding ->
+                    Box(Modifier.padding(padding)) {
+                        when (ruta) {
+                            "inicio" -> MainScreen(
+                                db = db,
+                                onOpenDrawer = { scope.launch { drawerState.open() } },
+                                onNavigate = { ruta = it }
+                            )
+                            "pos" -> PosScreen(db = db, onBack = { ruta = "inicio" })
+                            "inventario" -> InventoryScreen(
+                                db = db,
+                                onBack = { ruta = "inicio" },
+                                onAddProductClick = { ruta = "agregar_producto" }
+                            )
+                            "inventario_bajo" -> InventoryScreen(
+                                db = db,
+                                soloPocoStockInicial = true,
+                                onBack = { ruta = "inicio" },
+                                onAddProductClick = { ruta = "agregar_producto" }
+                            )
+                            "agregar_producto" -> AddProductScreen(db = db, onBack = { ruta = "inventario" })
+                            "reportes" -> ReportsScreen(db = db, onBack = { ruta = "inicio" })
+                            "usuarios" -> UsersScreen(
+                                db = db,
+                                onBack = { ruta = "inicio" },
+                                onAddUserClick = { ruta = "agregar_usuario" }
+                            )
+                            "agregar_usuario" -> RegisterScreen(db = db, titulo = "Agregar Usuario", onBack = { ruta = "usuarios" })
+                            "configuracion" -> SettingsScreen(
+                                onBack = { ruta = "inicio" },
+                                onGoUsers = { ruta = "usuarios" },
+                                onLogout = { ruta = "login" }
+                            )
+                        }
+                    }
+                }
             }
-        }
-
-        /* Secciones todavía en migración: cada una se reemplaza
-           por su pantalla real sin tocar el menú principal. */
-        composable(AppRoutes.GENERAL) {
-            ComingSoonScreen(
-                title = "Comprobantes y efectos",
-                description = "Aquí va GeneralPage de .NET: comprobantes con su " +
-                    "efecto en almacén y cuentas. Solo administración.",
-                onBack = { navController.popBackStack() }
-            )
-        }
-        composable(AppRoutes.PROFILE) {
-            ComingSoonScreen(
-                title = "Tu cuenta",
-                description = "Aquí va ProfilePage de .NET: foto, preferencias " +
-                    "e inicio automático.",
-                onBack = { navController.popBackStack() }
-            )
-        }
-        composable(AppRoutes.WORK) {
-            ComingSoonScreen(
-                title = "Panel de trabajo",
-                description = "Aquí va WorkPage de .NET: ventas, abastecimiento " +
-                    "y devoluciones según el rol, con el cliente operando " +
-                    "solo a su propio nombre.",
-                onBack = { navController.popBackStack() }
-            )
-        }
-        composable(AppRoutes.RECORDS) {
-            ComingSoonScreen(
-                title = "Almacén y cuentas",
-                description = "Aquí va RecordsPage de .NET: entradas, salidas " +
-                    "y movimientos de dinero. Solo administración.",
-                onBack = { navController.popBackStack() }
-            )
-        }
-        composable(AppRoutes.REPORTS) {
-            ComingSoonScreen(
-                title = "Gráfica y tabulación",
-                description = "Aquí va ReportsPage de .NET: ventas de 7 o 30 días " +
-                    "en gráfica o tabla. Solo administración.",
-                onBack = { navController.popBackStack() }
-            )
-        }
-        composable(AppRoutes.USERS) {
-            ComingSoonScreen(
-                title = "Trabajadores registrados",
-                description = "Aquí va UsersPage de .NET: crear cuentas de " +
-                    "personal, asignar rol y llave de rol. Solo administración.",
-                onBack = { navController.popBackStack() }
-            )
         }
     }
 }

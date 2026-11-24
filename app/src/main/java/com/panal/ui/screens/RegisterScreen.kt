@@ -1,237 +1,131 @@
 package com.panal.ui.screens
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import com.panal.data.repository.AuthRepository
-import com.panal.data.repository.RegistrationStatus
-import com.panal.ui.components.FieldLabel
-import com.panal.ui.components.MessagePanel
-import com.panal.ui.components.PanalPasswordField
-import com.panal.ui.components.PanalTextField
-import com.panal.ui.theme.PanalGoldText
-import com.panal.ui.viewmodel.AuthViewModel
-import kotlinx.coroutines.launch
+import androidx.compose.ui.unit.sp
+import com.panal.R
+import com.panal.data.PanalDatabase
+import com.panal.ui.theme.PanalPalette
 
-/* ============================================================
-   RegisterScreen.kt
-   Transcripción de RegisterPage.xaml / RegisterPage.xaml.cs.
-   Registro público: la primera cuenta del dispositivo será
-   Administrador y las siguientes Cliente (AuthRepository).
-   Al crear la cuenta regresa al login con el usuario escrito
-   y el aviso "Cuenta creada".
-   ============================================================ */
 @Composable
-fun RegisterScreen(
-    authViewModel: AuthViewModel,
-    onBack: () -> Unit,
-    onRegisterSuccess: (username: String) -> Unit
-) {
+fun RegisterScreen(db: PanalDatabase, titulo: String = "Agregar Usuario", onBack: () -> Unit) {
+    var nombre by remember { mutableStateOf("") }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var confirmation by remember { mutableStateOf("") }
-    var isLoading by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var rol by remember { mutableStateOf("Empleado") }
+    var listo by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
 
-    val scope = rememberCoroutineScope()
-    val focusManager = LocalFocusManager.current
-    val passwordFocus = remember { FocusRequester() }
-    val confirmationFocus = remember { FocusRequester() }
-
-    fun attemptRegister() {
-        if (isLoading) return
-        isLoading = true
-        errorMessage = null
-        scope.launch {
-            try {
-                val result = authViewModel.register(username, password, confirmation)
-                when (result.status) {
-                    RegistrationStatus.SUCCESS -> {
-                        password = ""
-                        confirmation = ""
-                        onRegisterSuccess(result.username ?: username.trim())
-                    }
-                    RegistrationStatus.MISSING_USERNAME ->
-                        errorMessage = "Escribe un nombre de usuario."
-                    RegistrationStatus.USERNAME_TOO_LONG ->
-                        errorMessage = "El usuario puede tener hasta 50 caracteres."
-                    RegistrationStatus.MISSING_PASSWORD ->
-                        errorMessage = "Escribe y confirma tu contraseña."
-                    RegistrationStatus.PASSWORDS_DO_NOT_MATCH ->
-                        errorMessage = "Las contraseñas no coinciden. Inténtalo de nuevo."
-                    RegistrationStatus.USERNAME_TAKEN ->
-                        errorMessage = "Ese nombre de usuario ya está registrado."
-                }
-            } catch (exception: Exception) {
-                errorMessage = "No fue posible guardar la cuenta. Inténtalo de nuevo."
-            } finally {
-                isLoading = false
+    if (listo) {
+        Column(
+            modifier = Modifier.fillMaxSize().background(PanalPalette.Bg).padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Box(
+                modifier = Modifier.size(84.dp).border(3.dp, PanalPalette.Gold, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("✓", fontSize = 42.sp, color = PanalPalette.Gold, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(16.dp))
+            Text("¡Listo!", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = PanalPalette.TextPrimary)
+            Text("El usuario se ha registrado correctamente.", color = PanalPalette.TextSecondary)
+            Spacer(Modifier.height(28.dp))
+            Button(
+                onClick = onBack,
+                colors = ButtonDefaults.buttonColors(containerColor = PanalPalette.Gold),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth().height(50.dp)
+            ) {
+                Text("Aceptar", color = Color.Black, fontWeight = FontWeight.Bold)
             }
         }
+        return
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Column(modifier = Modifier.widthIn(max = 510.dp).fillMaxWidth()) {
-            TextButton(
-                onClick = onBack,
-                enabled = !isLoading,
-                modifier = Modifier.align(Alignment.Start)
-            ) {
-                Text("←  Volver al acceso")
+    Column(modifier = Modifier.fillMaxSize().background(PanalPalette.Bg).padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(painterResource(R.drawable.ic_flecha_atras), "Volver", tint = PanalPalette.TextPrimary)
             }
+            Text(titulo, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = PanalPalette.TextPrimary)
+        }
+        Spacer(Modifier.height(16.dp))
 
-            Text(
-                text = "PANAL  /  NUEVA CUENTA",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(top = 30.dp, bottom = 10.dp)
-            )
-            Text(
-                text = "Crea tu cuenta.",
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Text(
-                text = "Unos datos y todo estará listo para ti.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 10.dp)
-            )
+        OutlinedTextField(
+            value = nombre,
+            onValueChange = { nombre = it },
+            label = { Text("Nombre completo") },
+            leadingIcon = { Icon(painterResource(R.drawable.ic_usuario), null, tint = PanalPalette.Gold) },
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(
+            value = username,
+            onValueChange = { username = it; error = null },
+            label = { Text("Usuario") },
+            leadingIcon = { Icon(painterResource(R.drawable.ic_perfil), null, tint = PanalPalette.Gold) },
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(
+            value = password,
+            onValueChange = { password = it },
+            label = { Text("Contraseña") },
+            leadingIcon = { Icon(painterResource(R.drawable.ic_candado), null, tint = PanalPalette.Gold) },
+            visualTransformation = PasswordVisualTransformation(),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(12.dp))
 
-            Card(
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ),
-                modifier = Modifier.padding(top = 26.dp).fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(22.dp)) {
-                    Text(
-                        text = "Tus datos",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onSurface
+        Text("Rol:", color = PanalPalette.TextSecondary, fontSize = 13.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Empleado", "Administrador").forEach { r ->
+                FilterChip(
+                    selected = rol == r,
+                    onClick = { rol = r },
+                    label = { Text(r) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = PanalPalette.Gold,
+                        selectedLabelColor = Color.Black
                     )
-                    Text(
-                        text = "La primera cuenta del dispositivo será de administración; " +
-                            "las siguientes serán de cliente.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 5.dp)
-                    )
+                )
+            }
+        }
+        if (error != null) {
+            Spacer(Modifier.height(8.dp))
+            Text(error!!, color = PanalPalette.Red, fontSize = 13.sp)
+        }
 
-                    FieldLabel("Nombre de usuario", Modifier.padding(top = 22.dp))
-                    PanalTextField(
-                        value = username,
-                        onValueChange = { username = it },
-                        placeholder = "Elige tu usuario",
-                        enabled = !isLoading,
-                        maxLength = AuthRepository.MAX_USERNAME_LENGTH,
-                        imeAction = ImeAction.Next,
-                        keyboardActions = KeyboardActions(
-                            onNext = { passwordFocus.requestFocus() }
-                        )
-                    )
-
-                    FieldLabel("Contraseña", Modifier.padding(top = 16.dp))
-                    PanalPasswordField(
-                        value = password,
-                        onValueChange = { password = it },
-                        placeholder = "Crea una contraseña",
-                        enabled = !isLoading,
-                        imeAction = ImeAction.Next,
-                        keyboardActions = KeyboardActions(
-                            onNext = { confirmationFocus.requestFocus() }
-                        ),
-                        modifier = Modifier.focusRequester(passwordFocus)
-                    )
-
-                    FieldLabel("Repetir contraseña", Modifier.padding(top = 16.dp))
-                    PanalPasswordField(
-                        value = confirmation,
-                        onValueChange = { confirmation = it },
-                        placeholder = "Repítela para confirmar",
-                        enabled = !isLoading,
-                        imeAction = ImeAction.Done,
-                        keyboardActions = KeyboardActions(
-                            onDone = {
-                                focusManager.clearFocus()
-                                attemptRegister()
-                            }
-                        ),
-                        modifier = Modifier.focusRequester(confirmationFocus)
-                    )
-                    Text(
-                        text = "Las dos contraseñas deben coincidir.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
-
-                    if (errorMessage != null) {
-                        MessagePanel(
-                            message = errorMessage!!,
-                            isError = true,
-                            modifier = Modifier.padding(top = 16.dp)
-                        )
-                    }
-
-                    Button(
-                        onClick = { attemptRegister() },
-                        enabled = !isLoading,
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = PanalGoldText
-                        ),
-                        modifier = Modifier
-                            .padding(top = 22.dp)
-                            .fillMaxWidth()
-                    ) {
-                        Text(if (isLoading) "Un momento..." else "Crear cuenta  →")
-                    }
+        Spacer(Modifier.weight(1f))
+        Button(
+            onClick = {
+                if (nombre.isNotBlank() && username.isNotBlank() && password.isNotBlank()) {
+                    if (db.registrarUsuario(nombre, username, password, rol)) listo = true
+                    else error = "Ese nombre de usuario ya existe"
                 }
-            }
-
-            Text(
-                text = "Tu cuenta se guarda en este dispositivo.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .padding(top = 22.dp)
-                    .align(Alignment.CenterHorizontally)
-            )
+            },
+            colors = ButtonDefaults.buttonColors(containerColor = PanalPalette.Gold),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().height(50.dp)
+        ) {
+            Text("Guardar", color = Color.Black, fontWeight = FontWeight.Bold)
         }
     }
 }
