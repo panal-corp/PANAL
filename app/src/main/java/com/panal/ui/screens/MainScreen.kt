@@ -1,3 +1,4 @@
+//////////////////////////////////////
 package com.panal.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
@@ -29,7 +30,7 @@ import com.panal.ui.components.PanalMark
 import com.panal.ui.theme.PanalGoldText
 
 /* ============================================================
-   MainScreen.kt  — MENÚ PRINCIPAL
+   0.MainScreen.kt  — MENÚ PRINCIPAL
    Conversión de MainPage.xaml / MainPage.xaml.cs de .NET.
 
    Qué se transpuso tal cual:
@@ -334,3 +335,4 @@ private fun SectionCard(section: SectionItem) {
    cambia SectionCard a botón primario más adelante. */
 @Suppress("unused")
 private val GoldButtonText = PanalGoldText
+

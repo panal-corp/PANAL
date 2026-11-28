@@ -1,5 +1,7 @@
 package com.panal.ui.screens
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,11 +30,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.view.TintableBackgroundView
+import com.panal.R
 import com.panal.data.repository.AuthRepository
 import com.panal.ui.components.BrandHeader
 import com.panal.ui.components.FieldLabel
@@ -40,9 +45,15 @@ import com.panal.ui.components.MessagePanel
 import com.panal.ui.components.PanalPasswordField
 import com.panal.ui.components.PanalTextField
 import com.panal.ui.theme.PanalGoldText
+import com.panal.ui.theme.PanalSurface
 import com.panal.ui.theme.PanalTheme
 import com.panal.ui.viewmodel.AuthViewModel
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 
 
 /* ============================================================
@@ -150,25 +161,28 @@ fun LoginScreen(
             )
 
              */
+            /*
             Text(
                 text = "Inicia sesión para continuar en Panal.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 10.dp)
             )
+            */
 
             Card(
                 shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                    containerColor = PanalSurface
                 ),
                 modifier = Modifier.padding(top = 26.dp).fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(22.dp)) {
                     Text(
-                        text = "Iniciar sesión",
+                        text = "¡Bienvenido!",
                         style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(top = 0.dp)
                     )
                     Text(
                         text = "Ingresa tus datos para continuar.",
@@ -288,6 +302,8 @@ fun LoginScreen(
         }
     }
 }
+
+
 
 @Preview(showBackground = true, backgroundColor = 0xFF0C0C0C)
 @Composable
