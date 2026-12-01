@@ -165,7 +165,9 @@ fun MainScreen(
             Triple("Punto de Venta", R.drawable.ic_carrito, "pos"),
             Triple("Inventario", R.drawable.ic_inventario, "inventario"),
             Triple("Reportes", R.drawable.ic_reportes, "reportes"),
-            Triple("Usuarios", R.drawable.ic_usuarios, "usuarios")
+            Triple("Usuarios", R.drawable.ic_usuarios, "usuarios"),
+            Triple("Carga QR7L", R.drawable.ic_cobrar, "qr_upload"),
+            Triple("Descarga QR7L", R.drawable.ic_camara, "qr_download")
         )
         accesos.chunked(2).forEach { fila ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
