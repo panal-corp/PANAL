@@ -9,13 +9,19 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.panal.data.PanalDatabase
+import com.panal.domain.AccessRoles
+import com.panal.domain.SessionState
 import com.panal.security.ControlUnit
 import com.panal.ui.screens.*
 import com.panal.ui.theme.PanalPalette
+import com.panal.ui.viewmodel.QrWorkViewModel
 import kotlinx.coroutines.launch
 
 @Composable
-fun AppNavigation(db: PanalDatabase) {
+fun AppNavigation(
+    db: PanalDatabase,
+    qrWorkViewModel: QrWorkViewModel? = null
+) {
     var ruta by remember { mutableStateOf("splash") }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -49,13 +55,17 @@ fun AppNavigation(db: PanalDatabase) {
                             Text(ControlUnit.usuarioActual?.rol ?: "Administrador", color = PanalPalette.TextSecondary)
                         }
                         Box(Modifier.fillMaxWidth().height(1.dp).background(PanalPalette.CardAlt))
-                        val menu = listOf(
-                            Triple("Inicio", R.drawable.ic_inicio, "inicio"),
-                            Triple("Punto de Venta", R.drawable.ic_carrito, "pos"),
-                            Triple("Inventario", R.drawable.ic_inventario, "inventario"),
-                            Triple("Reportes", R.drawable.ic_reportes, "reportes"),
-                            Triple("Configuración", R.drawable.ic_perfil, "configuracion")
-                        )
+                        val menu = buildList {
+                            add(Triple("Inicio", R.drawable.ic_inicio, "inicio"))
+                            add(Triple("Punto de Venta", R.drawable.ic_carrito, "pos"))
+                            add(Triple("Inventario", R.drawable.ic_inventario, "inventario"))
+                            add(Triple("Reportes", R.drawable.ic_reportes, "reportes"))
+                            if (qrWorkViewModel != null) {
+                                add(Triple("Carga QR7L", R.drawable.ic_cobrar, "qr_upload"))
+                                add(Triple("Descarga QR7L", R.drawable.ic_camara, "qr_download"))
+                            }
+                            add(Triple("Configuración", R.drawable.ic_perfil, "configuracion"))
+                        }
                         menu.forEach { (label, iconRes, dest) ->
                             NavigationDrawerItem(
                                 label = { Text(label) },
@@ -145,6 +155,37 @@ fun AppNavigation(db: PanalDatabase) {
                                 onGoUsers = { ruta = "usuarios" },
                                 onLogout = { ruta = "login" }
                             )
+                            "qr_upload" -> {
+                                if (qrWorkViewModel != null) {
+                                    val u = ControlUnit.usuarioActual
+                                    val currentSession = SessionState(
+                                        userId = u?.id ?: 1,
+                                        username = u?.username ?: "regina",
+                                        role = AccessRoles.normalize(u?.rol)
+                                    )
+                                    QrUploadScreen(
+                                        session = currentSession,
+                                        viewModel = qrWorkViewModel,
+                                        onOpenDownloadTest = { ruta = "qr_download" },
+                                        onBack = { ruta = "inicio" }
+                                    )
+                                }
+                            }
+                            "qr_download" -> {
+                                if (qrWorkViewModel != null) {
+                                    val u = ControlUnit.usuarioActual
+                                    val currentSession = SessionState(
+                                        userId = u?.id ?: 1,
+                                        username = u?.username ?: "regina",
+                                        role = AccessRoles.normalize(u?.rol)
+                                    )
+                                    QrDownloadScreen(
+                                        session = currentSession,
+                                        viewModel = qrWorkViewModel,
+                                        onBack = { ruta = "inicio" }
+                                    )
+                                }
+                            }
                         }
                     }
                 }

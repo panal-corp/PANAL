@@ -1,4 +1,3 @@
-//////////////////////////////////////
 package com.panal.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
@@ -29,28 +28,6 @@ import com.panal.domain.SessionState
 import com.panal.ui.components.PanalMark
 import com.panal.ui.theme.PanalGoldText
 
-/* ============================================================
-   0.MainScreen.kt  — MENÚ PRINCIPAL
-   Conversión de MainPage.xaml / MainPage.xaml.cs de .NET.
-
-   Qué se transpuso tal cual:
-   - Encabezado con marca y botón "Salir".
-   - "TU PANEL" + "Hola, {usuario}." + "Nos alegra tenerte...".
-   - Tarjeta de rol: "TU ACCESO", nombre del rol y su descripción
-     (AccessRoles.Describe de .NET).
-   - Las seis tarjetas en orden 01..06, MOSTRANDO SOLO las que
-     el rol puede abrir (ApplyRole en MainPage.xaml.cs):
-       01 Inicio general        -> solo Administrador
-       02 Mi perfil             -> todos
-       03 Panel de trabajo      -> todos (el texto cambia por rol)
-       04 Almacén y cuentas     -> solo Administrador
-       05 Reportes              -> solo Administrador
-       06 Trabajadores          -> solo Administrador
-   - Contador "NN SECCIONES" y pie "PANAL · CADA PIEZA...".
-   El TutorialView de .NET queda como aviso al final: ese video
-   todavía debe regrabarse con los roles y el nuevo diseño.
-   ============================================================ */
-
 private data class SectionItem(
     val number: String,
     val eyebrow: String,
@@ -68,21 +45,24 @@ fun MainScreen(
     onOpenRecords: () -> Unit,
     onOpenReports: () -> Unit,
     onOpenUsers: () -> Unit,
+    onOpenPos: () -> Unit,
     onLogout: () -> Unit
 ) {
     val role = session.role
 
-    /* El texto de la tarjeta de trabajo depende del rol,
-       igual que WorkCardHint en ApplyRole(). */
-    val workHint = when {
-        AccessRoles.canManageSupply(role) -> "Ventas, abastecimiento y devoluciones."
-        AccessRoles.usesOwnCustomerName(role) -> "Tus compras y tus devoluciones."
-        AccessRoles.canReceiveCustomerReturns(role) -> "Ventas y devoluciones de clientes."
-        else -> "Registro de ventas del mostrador."
+    val workTitle = if (AccessRoles.usesOwnCustomerName(role)) {
+        "Descargar factura QR"
+    } else {
+        "Panel de trabajo · QR"
     }
 
-    /* Solo se agregan a la lista las secciones visibles:
-       así el contador y el orden salen solos. */
+    val workHint = when {
+        AccessRoles.canManageSupply(role) -> "Ventas, devoluciones y generación de QR7L."
+        AccessRoles.usesOwnCustomerName(role) -> "Escanea códigos QR7L para ver tu factura desglosada."
+        AccessRoles.canReceiveCustomerReturns(role) -> "Ventas, devoluciones y generación de QR7L."
+        else -> "Registro de ventas y generación de QR7L."
+    }
+
     val sections = buildList {
         if (AccessRoles.canSeeOverview(role)) {
             add(
@@ -106,7 +86,7 @@ fun MainScreen(
             add(
                 SectionItem(
                     number = "03", eyebrow = "TIENDA",
-                    title = "Panel de trabajo",
+                    title = workTitle,
                     hint = workHint,
                     onOpen = onOpenWork
                 )
@@ -142,6 +122,18 @@ fun MainScreen(
                 )
             )
         }
+        // Ventana POS clásica (PanalDatabase) preservada de PANAL-main:
+        // convive con el Panel de trabajo QR7L (Room) sin reemplazarlo.
+        if (AccessRoles.canUsePointOfSale(role)) {
+            add(
+                SectionItem(
+                    number = "07", eyebrow = "TIENDA · POS",
+                    title = "Punto de Venta (POS)",
+                    hint = "Ventas con el catálogo clásico de PANAL-main.",
+                    onOpen = onOpenPos
+                )
+            )
+        }
     }
 
     Column(
@@ -153,7 +145,6 @@ fun MainScreen(
     ) {
         Column(modifier = Modifier.widthIn(max = 900.dp).fillMaxWidth()) {
 
-            /* ---------- Encabezado: marca + Salir ---------- */
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -179,7 +170,6 @@ fun MainScreen(
                 }
             }
 
-            /* ---------- Saludo ---------- */
             Text(
                 text = "TU PANEL",
                 style = MaterialTheme.typography.labelSmall,
@@ -198,7 +188,6 @@ fun MainScreen(
                 modifier = Modifier.padding(top = 8.dp)
             )
 
-            /* ---------- Tarjeta de rol ---------- */
             Card(
                 shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(
@@ -234,7 +223,6 @@ fun MainScreen(
                 }
             }
 
-            /* ---------- Título de secciones + contador ---------- */
             Row(
                 modifier = Modifier
                     .padding(top = 28.dp, bottom = 14.dp)
@@ -254,13 +242,10 @@ fun MainScreen(
                 )
             }
 
-            /* ---------- Tarjetas visibles según el rol ---------- */
             sections.forEach { section ->
                 SectionCard(section = section)
             }
 
-            /* El tutorial en video se migra después de regrabarlo
-               con los cuatro roles y el diseño panal nocturno. */
             Text(
                 text = "Tutorial en video: se agrega al migrar el tutorial nuevo.",
                 style = MaterialTheme.typography.bodySmall,
@@ -331,8 +316,5 @@ private fun SectionCard(section: SectionItem) {
     }
 }
 
-/* Color de texto reutilizable para botones de oro, por si se
-   cambia SectionCard a botón primario más adelante. */
 @Suppress("unused")
 private val GoldButtonText = PanalGoldText
-
