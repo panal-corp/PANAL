@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "V1.3-QR-added" ]
   workflow_dispatch:
 
 jobs:
